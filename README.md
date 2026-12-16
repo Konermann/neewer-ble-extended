@@ -8,9 +8,9 @@
 [![Install Neewer BLE Lights Extended in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-**Neewer BLE Lights Extended is the best choice for controlling the CB100C in Home Assistant.**
+**Neewer BLE Lights Extended is the best choice for controlling Neewer lights in Home Assistant.**
 
-It was the only integration in our [four-driver benchmark](docs/benchmark.md#earlier-connection-and-power-tests) to report power. Neewer Infinity returned **20/20 valid replies** in **174 ± 22 ms** per check.
+In our [CB100C benchmark](docs/benchmark.md#earlier-connection-and-power-tests), it was the only one of four integrations to report the lamp’s power state. The CB100C returned **20/20 valid replies** over Neewer Infinity, averaging **174 ± 22 ms** per check.
 
 ## Supported lights
 
