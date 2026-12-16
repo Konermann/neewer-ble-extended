@@ -22,18 +22,21 @@ Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on *
 
 ## CB100C hardware test
 
-**Neewer BLE Lights Extended was the only integration to report power.** All 20 reads succeeded in **174 ± 22 ms**.
+Turning on from **standby** takes two writes. With **brightness 0**, the lamp stays powered and one write restores brightness.
 
-| Integration | Connect | On | Off |
-| :--- | ---: | ---: | ---: |
-| [Neewer BLE Lights Extended](https://github.com/Konermann/neewer-ble-extended/tree/f820ea03e7a098ff1af089ee5934564ee5510246) | 896 ± 694 | 51.97 ± 0.45 | 0.63 ± 0.22 |
-| [darinlarimore](https://github.com/darinlarimore/neewer-ble-homeassistant/tree/341b253797949dd81db878243264d54616cf2f0a) | 858 ± 610 | 0.55 ± 0.29 | 0.35 ± 0.16 |
-| [phtg](https://github.com/phtg/neewer-ble-homeassistant/tree/67da3a4fc44dd3c36a593b359a424fa2c10458fb) | 1079 ± 931 | 0.34 ± 0.15 | 0.40 ± 0.32 |
-| [yurijmikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/tree/d64c668680dfadcedfd064f1024d73d6138adadd) | 858 ± 577 | 51.70 ± 0.29 | 0.51 ± 0.44 |
+| Off mode | Integration | On (ms) | Off (ms) |
+| :--- | :--- | ---: | ---: |
+| Standby | Neewer BLE Lights Extended | 31.82 ± 0.56 | 0.60 ± 0.54 |
+| Standby | yurijmikhalevich | 51.56 ± 0.64 | 0.35 ± 0.15 |
+| Brightness 0 | Neewer BLE Lights Extended | 0.53 ± 0.33 | 0.44 ± 0.23 |
+| Brightness 0 | darinlarimore | 0.42 ± 0.18 | 0.35 ± 0.15 |
+| Brightness 0 | phtg | 0.33 ± 0.11 | 0.33 ± 0.16 |
 
-Timings show **mean ± sample SD in milliseconds** over 20 trials per driver. On and off measure command submission on an open connection. Our integration and Yurij’s use standby. Darin and phtg dim to zero.
+20 trials per row on one CB100C. Timings show mean ± sample SD for commands on an open Bluetooth connection. Visible light output was not timed.
 
-[Method and power checks](docs/benchmark.md) · [Raw data](docs/cb100c.jsonl) · [Setup and troubleshooting](docs/guide.md)
+The lamp confirmed standby **20/20** times with Neewer BLE Lights Extended and **0/20** with yurijmikhalevich. The speed improvements are in the [development build](https://github.com/Konermann/neewer-ble-extended/tree/fa5a7e1769f038e106af6c4db1d531650c0313b8) after 0.5.0b1.
+
+[Method and power checks](docs/benchmark.md) · [Raw data](docs/power_modes.jsonl) · [Setup and troubleshooting](docs/guide.md)
 
 ## Acknowledgments
 
