@@ -1,183 +1,99 @@
-"""Run one checkout per process with a simulated, connected CB100C. See benchmark.md."""
+"""One real CB100C connection and optional power read. See benchmark.md."""
 
+import argparse
 import asyncio
 import importlib
 import inspect
 import json
-import statistics
+import logging
+import os
 import subprocess
 import sys
 import time
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 
-ADDRESS = "AA:BB:CC:DD:EE:FF"
-LEVELS = range(10, 100, 10)
-REPEATS = 7
+from bleak import BleakScanner
 
 
-class Radio:
-    """Capture writes without radio delay. Power queries never get a reply."""
-
-    def __init__(self):
-        self.is_connected = True
-        self.frames = []
-        self.started = asyncio.Event()
-        self.ready = asyncio.Event()
-        self.ready.set()
-
-    async def write_gatt_char(self, uuid, data, response):
-        self.frames.append((time.perf_counter_ns(), bytes(data)))
-        self.started.set()
-        await self.ready.wait()
-
-    async def start_notify(self, uuid, callback):
-        pass
-
-    async def stop_notify(self, uuid):
-        pass
-
-    async def disconnect(self):
-        self.is_connected = False
+def elapsed(start):
+    return round((time.perf_counter() - start) * 1000, 1)
 
 
-def decode(frame):
-    """Check and decode a CB100C Infinity brightness frame."""
-    assert frame[0] == 0x78 and frame[2] == len(frame) - 4
-    assert frame[3:9] == bytes.fromhex(ADDRESS.replace(":", ""))
-    assert frame[-1] == sum(frame[:-1]) % 256
-    if (frame[1], frame[9]) == (0x90, 0x87):
-        return frame[10], f"{frame[11] * 100} K"
-    if (frame[1], frame[9]) == (0x8F, 0x86):
-        hue = int.from_bytes(frame[10:12], "little")
-        return frame[13], f"HS {hue}/{frame[12]}"
-    raise ValueError(f"Unexpected control frame {frame.hex()}")
-
-
-async def delay(device, entity, client, pending):
-    """Measure from entry into the light entity to the brightness write."""
-    query = None
-    if pending:
-        if not hasattr(device, "async_get_power_status"):
-            return None
-        query = asyncio.create_task(device.async_get_power_status())
-        await client.started.wait()
-        assert len(client.frames) == 1 and not query.done()
-        assert client.frames[0][1][1] in (0x8E, 0x85)
-        client.frames.clear()
-    start = time.perf_counter_ns()
-    await entity.async_turn_on(brightness=204)
-    assert len(client.frames) == 1
-    sent, frame = client.frames[0]
-    assert decode(frame) == (80, "3200 K")
-    if query is not None:
-        answer = await query
-        assert answer is None
-    return (sent - start) / 1e6
-
-
-async def dim(entity, client, scenario):
-    """Send nine brightness levels, sequentially or behind a blocked first write."""
-    calls = [{"brightness": round(level * 255 / 100)} for level in LEVELS]
-    if scenario == "kelvin":
-        calls[4]["color_temp_kelvin"] = 5600
-    if scenario == "serial":
-        for args in calls:
-            await entity.async_turn_on(**args)
-    else:
-        client.ready.clear()
-        first = asyncio.create_task(entity.async_turn_on(**calls[0]))
-        await client.started.wait()
-        pending = [
-            asyncio.create_task(entity.async_turn_on(**args)) for args in calls[1:]
-        ]
-        await asyncio.sleep(0)  # Let each waiting request reach the integration.
-        client.ready.set()
-        await asyncio.gather(first, *pending)
-    return [decode(frame) for _, frame in client.frames]
-
-
-async def measure(scenario, light):
-
-    ble = SimpleNamespace(name="NW-20220051&FFFFFFFF", address=ADDRESS, rssi=-61)
-    params = inspect.signature(light.NeewerLightDevice).parameters
-    options = {"keep_connected": True} if "keep_connected" in params else {}
-    device = light.NeewerLightDevice(ble, **options)
-    assert device.model_name == "CB100C", device.model_name
-    device._hw_mac_address = ADDRESS
-    client = Radio()
-    transport = getattr(device, "_connection", device)
-    transport._client = client
-    if hasattr(transport, "_connected"):
-        transport._connected = True
-    assert device.is_connected
-    entity = light.NeewerBLELight(device, SimpleNamespace(data={}, options={}))
-    mode = (
-        {"hs_color": (120, 80)} if scenario == "color" else {"color_temp_kelvin": 3200}
+async def measure(root, result):
+    (manifest,) = (root / "custom_components").glob("*/manifest.json")
+    metadata = json.loads(manifest.read_text())
+    result["version"] = metadata["version"]
+    sys.path.insert(0, str(root))
+    module = importlib.import_module(f"custom_components.{metadata['domain']}.light")
+    if Path(module.__file__).resolve().parent != manifest.parent:
+        raise RuntimeError("Unexpected module path")
+    cls = module.NeewerLightDevice
+    seen = await BleakScanner.discover(timeout=4, return_adv=True)
+    lamps = [
+        (dev, adv)
+        for dev, adv in seen.values()
+        if any(
+            key in (adv.local_name or dev.name or "").upper()
+            for key in ("CB100C", "NW-20220051")
+        )
+    ]
+    if len(lamps) != 1:
+        result["connection"] = "not_seen" if not lamps else "ambiguous"
+        return
+    ble, adv = lamps[0]
+    result["rssi_dbm"] = adv.rssi
+    options = (
+        {"keep_connected": True}
+        if "keep_connected" in inspect.signature(cls).parameters
+        else {}
     )
-    module = importlib.import_module(type(transport).__module__)
-    with (
-        patch.object(
-            module,
-            "establish_connection",
-            side_effect=AssertionError("Unexpected reconnect"),
-        ),
-        patch.object(light.NeewerBLELight, "async_write_ha_state"),
-    ):
-        try:
-            await entity.async_turn_on(brightness=255, **mode)
-            assert decode(client.frames[-1][1]) == (
-                100,
-                "HS 120/80" if scenario == "color" else "3200 K",
-            )
-            client.frames.clear()
-            client.started.clear()
-            if scenario in ("idle", "pending"):
-                return await delay(device, entity, client, scenario == "pending")
-            return await dim(entity, client, scenario)
-        finally:
-            await device.disconnect()
-
-
-def main():
-    if len(sys.argv) != 2 or not __debug__:
-        raise SystemExit("Run python -I -B docs/cb100c.py PATH_TO_CHECKOUT without -O")
-    checkout = Path(sys.argv[1]).resolve()
-    sys.path.insert(0, str(checkout))
-    components = checkout / "custom_components"
-    package = components / "neewer_ble_extended"
-    if not package.is_dir():
-        package = components / "neewer_ble"
-    manifest = json.loads((package / "manifest.json").read_text())
-    light = importlib.import_module(f"custom_components.{package.name}.light")
-    revision = subprocess.check_output(
-        ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
-    ).strip()
-    result = {
-        "source": manifest["documentation"],
-        "commit": revision,
-        "version": manifest["version"],
-    }
-    asyncio.run(benchmark(result, light))
-    print(json.dumps(result))
-
-
-async def benchmark(result, light):
-    for scenario in ("serial", "white", "color", "kelvin", "idle", "pending"):
-        samples = [
-            await asyncio.wait_for(measure(scenario, light), timeout=5)
-            for _ in range(REPEATS)
-        ]
-        if scenario in ("idle", "pending") and samples[0] is not None:
-            result[scenario] = {
-                "ms": [round(x, 3) for x in samples],
-                "median_ms": round(statistics.median(samples), 3),
-            }
-        else:
-            assert all(x == samples[0] for x in samples)
-            result[scenario] = samples[0]
+    lamp = cls(ble, **options)
+    if lamp.model_name != "CB100C":
+        result["connection"] = "unrecognized"
+        return
+    # CoreBluetooth identifies devices by UUID. Infinity needs the actual MAC.
+    if sys.platform == "darwin" and getattr(lamp, "uses_infinity_protocol", False):
+        lamp._hw_mac_address = os.environ["NEEWER_BLE_ADDRESS"]
+    connect = (
+        {"sync_state": False}
+        if "sync_state" in inspect.signature(lamp.connect).parameters
+        else {}
+    )
+    try:
+        start = time.perf_counter()
+        async with asyncio.timeout(30):
+            ok = await lamp.connect(**connect)
+        result["connect_ms"] = elapsed(start)
+        result["connection"] = "ok" if ok else "failed"
+        if not ok:
+            return
+        read = getattr(lamp, "async_get_power_status", None)
+        if read is None:
+            result["power_read"] = "unsupported"
+            return
+        start = time.perf_counter()
+        async with asyncio.timeout(12):
+            reply = await read()
+        result["read_ms"] = elapsed(start)
+        result["power_read"] = "reply" if isinstance(reply, bool) else "no_reply"
+        if hasattr(lamp, "_power_attempts"):
+            result["queries"] = [q["protocol"] for q in lamp._power_attempts]
+    finally:
+        await lamp.disconnect()
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", type=Path)
+    args = parser.parse_args()
+    logging.disable(logging.CRITICAL)
+    row = {}
+    row["revision"] = subprocess.check_output(
+        ["git", "-C", str(args.checkout), "rev-parse", "HEAD"], text=True
+    ).strip()
+    try:
+        asyncio.run(measure(args.checkout.resolve(), row))
+    except Exception as exc:  # noqa: BLE001 - omit identifiers in BLE errors
+        row["error"] = type(exc).__name__
+    print(json.dumps(row), flush=True)
+    sys.exit(0 if row.get("connection") == "ok" and "error" not in row else 1)

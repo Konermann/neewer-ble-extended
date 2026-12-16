@@ -24,32 +24,11 @@ Unknown Neewer BLE lights may still work with model/capability overrides.
 
 ### Marketplace
 
-Enable **Pre-release** and choose `0.5.0b1` for the first beta.
+1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration). You can also use **Settings → Marketplace → Add from link** with `Konermann/neewer-ble-extended`. Choose **Integration** if prompted.
+2. Enable **Pre-release**, install **0.5.0b1** and restart Home Assistant.
+3. Confirm discovery in **Settings → Devices & services**. Updates appear in **Settings → Updates**.
 
-1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration).
-   You can also use **Settings → Marketplace → Add from link** and enter
-   `Konermann/neewer-ble-extended`. Connect GitHub if prompted and select
-   **Integration**. Check that the repository owner is **Konermann**.
-2. Select **Install** and restart Home Assistant if prompted. For a first
-   installation, add your lamp under **Settings → Devices & services**.
-3. Future updates appear under **Settings → Updates**. Restart after updating.
-
-If **Get HACS** stops because Marketplace replaced HACS, you can leave the
-installer stopped. Marketplace still reads this project's `hacs.json` metadata.
-See [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/)
-and [migration from HACS](https://contributors.home-assistant.io/marketplace/how-it-works/).
-
-### Migrating an existing installation
-
-Follow the [migration steps](../README.md#migration). Leave the legacy entry installed while testing.
-
-### Migration checks
-
-- Look for **Legacy** on the old integration and the **Move** choice in the new integration. In German, use **Integration hinzufügen → Neewer BLE Lights Extended → Übernehmen**. The Bluetooth discovery dialog only sets up new lights.
-- If the option is missing, verify that 0.4.1 has loaded after a restart. Make sure the old entry is enabled, the light is in range and no other entry owns it. Do not remove and rediscover the lamp. The original Neewer BLE Lights package and other forks are outside this migration.
-- Check settings, presets, custom names, the Live Brightness card and a saved device action. Standard targets keep their entity and device IDs. The new config entry has a new ID. Update literal references in reload actions, templates like `integration_entities('neewer_ble')` and third-party cards filtering on platform. The new domain is `neewer_ble_extended`. The Marketplace update entity also changes.
-- A failed transfer attempts to restore the previous owner. If Home Assistant confirms a return to Legacy, verify that the original lamp works before removing only the failed, empty beta entry. For a conflict or incomplete transfer, leave both packages in place and inspect the logs. Restore your backup if necessary.
-- For a successful move, keep Legacy installed and its old entry disabled until testing is complete. To undo, start **Add integration** again and select **Return to Legacy** (**Zurück zu Legacy**). This returns the settings and registry rows to 0.4.1 and removes the empty beta entry. If you permanently remove the old entry after testing, this undo option goes away.
+[Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/) handles installation and updates without HACS.
 
 ### Manual installation
 
@@ -267,8 +246,6 @@ python3.14 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 node --test tests/live-brightness.test.mjs
 ```
-
-To exercise the migration tests too, set `NEEWER_LEGACY_ROOT` to an absolute path to the previous repository checked out at tag `0.4.1` before running unittest. CI pins that revision in a separate directory.
 
 These tests use Home Assistant Core 2026.12.2 and a simulated Bluetooth client.
 The client tests and Core tests are skipped when Home Assistant is absent.
