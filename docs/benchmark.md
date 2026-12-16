@@ -20,7 +20,7 @@ We ran 100 cycles on one CB100C at 5% white and 4000 K. Compare rows within the 
 
 Turning on from standby takes a wake command (`0x8D`) followed by white light settings (`0x90`). Neewer BLE Lights Extended now uses the first signal reading to set the delay between writes. In this run the gap averaged 31.14 ms, accounting for nearly all of the 31.82 ms call. Standby is still the default.
 
-With [Use brightness 0 instead of the power-off command](guide.md#options) enabled, the driver skips the wake command when it knows the lamp is awake on this connection. The driver keeps the wake command after a disconnect, failed write or confirmed standby until it knows the lamp is awake again. This optimization and the timing fix are in development revision `fa5a7e1`, after 0.5.0b1.
+With [Use brightness 0 instead of the power-off command](guide.md#options) enabled, the driver skips the wake command when it knows the lamp is awake on this connection. The driver keeps the wake command after a disconnect, failed write or confirmed standby until it knows the lamp is awake again. Version 0.5.0 includes both changes, measured on revision `fa5a7e1`.
 
 ## Test conditions
 

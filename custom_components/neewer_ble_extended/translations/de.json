@@ -29,7 +29,7 @@
       },
       "undo": {
         "title": "Zurück zu Legacy",
-        "description": "{name} samt Einstellungen zurück zu Legacy verschieben und den Beta-Eintrag entfernen? Lass beide Pakete installiert."
+        "description": "{name} samt Einstellungen zurück zu Legacy verschieben und den Eintrag in Neewer BLE Lights Extended entfernen? Lass beide Pakete installiert."
       }
     },
     "error": {
@@ -124,7 +124,7 @@
       "message": "Warte auf den Abschluss der Legacy-Einrichtung."
     },
     "returned": {
-      "message": "Die Leuchte ist wieder in Legacy. Prüfe sie dort, bevor du den fehlgeschlagenen Beta-Eintrag entfernst."
+      "message": "Die Leuchte ist wieder in Legacy. Prüfe sie dort, bevor du diesen fehlgeschlagenen Eintrag entfernst."
     }
   },
   "selector": {

@@ -217,7 +217,7 @@ async def undo(hass, target):
 
 
 async def setup(hass, target, start, platforms):
-    """Reconcile a confirmed transfer before any beta entities are added."""
+    """Reconcile a confirmed transfer before adding entities in the new integration."""
     config = hass.config_entries
     plan = target.data[MIGRATION]
     old = config.async_get_entry(plan["source"])

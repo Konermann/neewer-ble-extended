@@ -26,7 +26,7 @@ In our [CB100C benchmark](docs/benchmark.md#earlier-connection-and-power-tests),
 
 Requires Home Assistant **2026.12.2+** and local Bluetooth or an ESPHome Bluetooth proxy. No HACS required.
 
-1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration), enable **Pre-release** and install **0.5.0b1**.
+1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration) and install **0.5.0**.
 2. Restart Home Assistant and add the light under **Settings → Devices & services**. Choose **Move** if offered to keep your entity IDs.
 
 ## CB100C hardware test
@@ -41,7 +41,7 @@ Waking from standby takes two writes. Brightness 0 keeps the lamp powered.
 | Brightness 0 | darinlarimore | 0.42 ± 0.18 | 0.35 ± 0.15 |
 | Brightness 0 | phtg | 0.33 ± 0.11 | 0.33 ± 0.16 |
 
-Command times on an open Bluetooth connection (mean ± sample SD, 20 trials per row). The [tested build](https://github.com/Konermann/neewer-ble-extended/tree/fa5a7e1769f038e106af6c4db1d531650c0313b8) includes improvements after 0.5.0b1.
+Command times on an open Bluetooth connection (mean ± sample SD, 20 trials per row).
 
 The CB100C confirmed standby **20/20** times with Neewer BLE Lights Extended and **0/20** with yurijmikhalevich.
 

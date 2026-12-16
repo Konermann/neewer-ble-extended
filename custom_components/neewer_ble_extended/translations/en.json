@@ -29,7 +29,7 @@
       },
       "undo": {
         "title": "Return to Legacy",
-        "description": "Move {name} and its settings back to Legacy and remove its beta entry? Keep both packages installed."
+        "description": "Move {name} and its settings back to Legacy and remove its entry from Neewer BLE Lights Extended? Keep both packages installed."
       }
     },
     "error": {
@@ -124,7 +124,7 @@
       "message": "Waiting for Legacy to finish setup."
     },
     "returned": {
-      "message": "The light has been returned to Legacy. Check it there before removing this failed beta entry."
+      "message": "The light has been returned to Legacy. Check it there before removing this failed entry."
     }
   },
   "selector": {

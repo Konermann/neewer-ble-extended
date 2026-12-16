@@ -16,7 +16,7 @@ Unknown Neewer BLE lights may still work with model/capability overrides.
 
 ## Requirements
 
-- Home Assistant 2026.12.2 or newer for this beta
+- Home Assistant 2026.12.2 or newer
 - A Bluetooth adapter on the Home Assistant host, or an ESPHome Bluetooth Proxy
 - A Neewer light with Bluetooth control enabled
 
@@ -25,8 +25,10 @@ Unknown Neewer BLE lights may still work with model/capability overrides.
 ### Marketplace
 
 1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration). You can also use **Settings → Marketplace → Add from link** with `Konermann/neewer-ble-extended`. Choose **Integration** if prompted.
-2. Enable **Pre-release**, install **0.5.0b1** and restart Home Assistant.
+2. Install **0.5.0** and restart Home Assistant.
 3. Confirm discovery in **Settings → Devices & services**. Updates appear in **Settings → Updates**.
+
+Already on 0.5.0b1? Update in place and restart. Turn off **Pre-release** in the Marketplace repository menu to receive only stable releases.
 
 [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/) handles installation and updates without HACS.
 

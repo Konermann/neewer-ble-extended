@@ -1,4 +1,4 @@
-"""Exercise the actual bridge and beta packages in Core with simulated BLE."""
+"""Exercise the actual bridge and destination packages in Core with simulated BLE."""
 
 import os
 import sys
@@ -312,7 +312,7 @@ class MigrationTest(HomeAssistantBase):
         )
         self.assertFalse(migration.candidates(self.hass))
 
-    async def test_retry_after_failed_beta_entry_removal(self):
+    async def test_retry_after_failed_destination_entry_removal(self):
         self.resolve.return_value = None
         with self.assertLogs(migration.__name__, "ERROR"):
             failed = (await self.transfer())["result"]
