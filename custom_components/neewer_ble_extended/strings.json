@@ -19,6 +19,17 @@
           "address": "Bluetooth Address (e.g., AA:BB:CC:DD:EE:FF)",
           "name": "Device Name"
         }
+      },
+      "migrate": {
+        "title": "Move a light from Legacy",
+        "description": "Make a backup first. Moving keeps entity and device IDs and disables the old entry. Check automations that use the old integration name or config entry ID.",
+        "data": {
+          "lamp": "Light and action"
+        }
+      },
+      "undo": {
+        "title": "Return to Legacy",
+        "description": "Move {name} and its settings back to Legacy and remove its beta entry? Keep both packages installed."
       }
     },
     "error": {
@@ -31,14 +42,17 @@
       "already_configured": "This device is already configured.",
       "no_devices_found": "No Neewer lights found. Make sure your lights are powered on and Bluetooth is enabled.",
       "not_neewer_device": "This device does not appear to be a Neewer light.",
-      "other_owner": "The other Neewer integration already manages this light."
+      "other_owner": "The other Neewer integration already manages this light.",
+      "migration_conflict": "The light's configuration changed or its registry records conflict. Keep both integrations installed and check the logs before retrying.",
+      "migration_offline": "Turn on the light and check Bluetooth range before moving it.",
+      "restored": "The light is back in Legacy with its original IDs."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Neewer Light Options",
-        "description": "Defaults apply before the first settings are received. The light remembers the last nonzero level while loaded. [Move to the new integration](https://github.com/Konermann/neewer-ble-extended#migration)",
+        "description": "Defaults apply before the first settings are received. The light remembers the last nonzero level while loaded.",
         "data": {
           "default_brightness": "Default Brightness (1-100%)",
           "default_color_temp": "Default Color Temperature (Kelvin)",
@@ -102,6 +116,15 @@
     },
     "other_owner": {
       "message": "The other Neewer integration already manages this light."
+    },
+    "migration_conflict": {
+      "message": "The light's configuration changed or its registry records conflict. Keep both integrations installed and check the logs before retrying."
+    },
+    "migration_busy": {
+      "message": "Waiting for Legacy to finish setup."
+    },
+    "returned": {
+      "message": "The light has been returned to Legacy. Check it there before removing this failed beta entry."
     }
   },
   "selector": {
@@ -109,6 +132,13 @@
       "options": {
         "refresh": "Refresh discovered lights",
         "manual": "Enter address manually…"
+      }
+    },
+    "migration": {
+      "options": {
+        "move": "Move",
+        "new": "Add a new light",
+        "undo": "Return to Legacy"
       }
     }
   },

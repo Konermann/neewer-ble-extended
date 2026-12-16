@@ -16,17 +16,19 @@ Unknown Neewer BLE lights may still work with model/capability overrides.
 
 ## Requirements
 
-- Home Assistant 2024.5.0 or newer (uses config entry runtime data)
+- Home Assistant 2026.12.2 or newer for this beta
 - A Bluetooth adapter on the Home Assistant host, or an ESPHome Bluetooth Proxy
 - A Neewer light with Bluetooth control enabled
 
 ## Installation
 
-### Home Assistant 2026.11 or newer
+### Marketplace
 
-1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-homeassistant&category=integration).
+Enable **Pre-release** and choose `0.5.0b1` for the first beta.
+
+1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration).
    You can also use **Settings → Marketplace → Add from link** and enter
-   `Konermann/neewer-ble-homeassistant`. Connect GitHub if prompted and select
+   `Konermann/neewer-ble-extended`. Connect GitHub if prompted and select
    **Integration**. Check that the repository owner is **Konermann**.
 2. Select **Install** and restart Home Assistant if prompted. For a first
    installation, add your lamp under **Settings → Devices & services**.
@@ -37,24 +39,21 @@ installer stopped. Marketplace still reads this project's `hacs.json` metadata.
 See [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/)
 and [migration from HACS](https://contributors.home-assistant.io/marketplace/how-it-works/).
 
-### Updating from a beta or an earlier release
+### Migrating an existing installation
 
-Make a backup before updating. In Marketplace, open **Neewer BLE Lights
-Extended**. From the repository menu choose **Install another version**,
-select the latest stable release and restart. If the version is missing, refresh the repository
-information from that menu. To stay on stable releases, turn off the
-repository's **Pre-release** switch if you enabled it. See
-[Marketplace versions](https://contributors.home-assistant.io/marketplace/guides/releases/).
+Follow the [migration steps](../README.md#migration). Leave the legacy entry installed while testing.
 
-### Home Assistant before 2026.11
+### Migration checks
 
-In HACS, add `https://github.com/Konermann/neewer-ble-homeassistant` under
-**Custom repositories** as an **Integration**. Install **Neewer BLE Lights
-Extended** and restart Home Assistant.
+- Look for **Legacy** on the old integration and the **Move** choice in the new integration. In German, use **Integration hinzufügen → Neewer BLE Lights Extended → Übernehmen**. The Bluetooth discovery dialog only sets up new lights.
+- If the option is missing, verify that 0.4.1 has loaded after a restart. Make sure the old entry is enabled, the light is in range and no other entry owns it. Do not remove and rediscover the lamp. The original Neewer BLE Lights package and other forks are outside this migration.
+- Check settings, presets, custom names, the Live Brightness card and a saved device action. Standard targets keep their entity and device IDs. The new config entry has a new ID. Update literal references in reload actions, templates like `integration_entities('neewer_ble')` and third-party cards filtering on platform. The new domain is `neewer_ble_extended`. The Marketplace update entity also changes.
+- A failed transfer attempts to restore the previous owner. If Home Assistant confirms a return to Legacy, verify that the original lamp works before removing only the failed, empty beta entry. For a conflict or incomplete transfer, leave both packages in place and inspect the logs. Restore your backup if necessary.
+- For a successful move, keep Legacy installed and its old entry disabled until testing is complete. To undo, start **Add integration** again and select **Return to Legacy** (**Zurück zu Legacy**). This returns the settings and registry rows to 0.4.1 and removes the empty beta entry. If you permanently remove the old entry after testing, this undo option goes away.
 
 ### Manual installation
 
-Copy only `custom_components/neewer_ble` from the chosen release into the
+Copy only `custom_components/neewer_ble_extended` from the chosen release into the
 Home Assistant `config/custom_components/` directory, then restart Home Assistant.
 Use one installation method at a time.
 
@@ -251,7 +250,7 @@ metadata checks, Ruff and Hassfest on pushes and pull requests. The
 to include with hardware feedback in a pull request. Omit serial numbers,
 addresses and device-specific suffixes.
 
-Model definitions live in `custom_components/neewer_ble/models.py`.
+Model definitions live in `custom_components/neewer_ble_extended/models.py`.
 
 From the repository root, run the lightweight unit tests.
 
@@ -268,6 +267,8 @@ python3.14 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 node --test tests/live-brightness.test.mjs
 ```
+
+To exercise the migration tests too, set `NEEWER_LEGACY_ROOT` to an absolute path to the previous repository checked out at tag `0.4.1` before running unittest. CI pins that revision in a separate directory.
 
 These tests use Home Assistant Core 2026.12.2 and a simulated Bluetooth client.
 The client tests and Core tests are skipped when Home Assistant is absent.

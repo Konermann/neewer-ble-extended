@@ -16,7 +16,7 @@ globalThis.HTMLElement = class {
     return this.shadowRoot = { querySelector: key => nodes[key] ??= {} };
   }
 };
-await import("../custom_components/neewer_ble/neewer-live-brightness.js");
+await import("../custom_components/neewer_ble_extended/neewer-live-brightness.js");
 const Card = elements.get("neewer-live-brightness");
 
 function setup(callService) {

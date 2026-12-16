@@ -14,14 +14,14 @@ from homeassistant import bootstrap, config_entries, core, loader
 from homeassistant.exceptions import ConfigEntryNotReady
 from test_device import Client
 
-from custom_components import neewer_ble as integration
-from custom_components.neewer_ble import config_flow, connection, diagnostics
-from custom_components.neewer_ble.const import DOMAIN
+from custom_components import neewer_ble_extended as integration
+from custom_components.neewer_ble_extended import config_flow, connection, diagnostics
+from custom_components.neewer_ble_extended.const import DOMAIN
 
 ADDRESS = "AA:BB:CC:DD:EE:FF"
 
 
-class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
+class HomeAssistantBase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         path = self.enterContext(tempfile.TemporaryDirectory())
         self.hass = hass = core.HomeAssistant(path)
@@ -76,6 +76,8 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.hass.async_stop(force=True)
 
+
+class HomeAssistantTest(HomeAssistantBase):
     async def test_live_card_registers_only_its_bundled_script(self):
         hass = self.hass
         hass.http = SimpleNamespace(async_register_static_paths=AsyncMock())
@@ -84,7 +86,7 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
             register.assert_not_called()
             hass.config.components.add("frontend")
             self.assertTrue(await integration.async_setup(hass, {}))
-            url = "/neewer_ble/neewer-live-brightness.js"
+            url = "/neewer_ble_extended/neewer-live-brightness.js"
             register.assert_called_once_with(hass, url)
             (path,) = hass.http.async_register_static_paths.await_args.args[0]
             self.assertEqual(path.url_path, url)
@@ -92,33 +94,6 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(path.cache_headers)
             await integration.async_setup(hass, {})
             register.assert_called_once()
-
-    async def test_bridge_marker_and_cross_domain_guards(self):
-        hass = self.hass
-        await hass.config_entries.async_add(self.entry)
-        self.assertEqual(self.entry.data["neewer_extended_bridge"], 1)
-        await hass.config_entries.async_unload(self.entry.entry_id)
-        other = SimpleNamespace(source="user", unique_id=ADDRESS.lower(), data={})
-        entries = hass.config_entries.async_entries
-
-        def by_domain(domain=None, *args, **kwargs):
-            if domain == "neewer_ble_extended":
-                return [other]
-            return entries(domain, *args, **kwargs)
-
-        with patch.object(hass.config_entries, "async_entries", side_effect=by_domain):
-            flow = config_flow.NeewerBLEConfigFlow()
-            flow.hass = hass
-            for result in (
-                await flow.async_step_bluetooth(self.info),
-                await flow.async_step_manual({"address": ADDRESS}),
-            ):
-                self.assertEqual(result["reason"], "other_owner")
-            with self.assertRaises(integration.ConfigEntryError):
-                await integration.async_setup_entry(hass, self.entry)
-            other.data["neewer_migration"] = {"phase": "returned"}
-            self.assertTrue(await hass.config_entries.async_setup(self.entry.entry_id))
-        await hass.config_entries.async_unload(self.entry.entry_id)
 
     async def test_passive_availability_and_unsubscribe(self):
         await self.hass.config_entries.async_add(self.entry)
@@ -206,7 +181,7 @@ class HomeAssistantTest(unittest.IsolatedAsyncioTestCase):
             if e.endswith(("bluetooth_leistungstest", "ble_benchmark"))
         )
         with patch(
-            "custom_components.neewer_ble.button.persistent_notification.async_create"
+            "custom_components.neewer_ble_extended.button.persistent_notification.async_create"
         ) as create:
             await hass.services.async_call(
                 "button", "press", {"entity_id": button}, blocking=True

@@ -1,6 +1,6 @@
 """Constants for the Neewer BLE integration."""
 
-DOMAIN = "neewer_ble"
+DOMAIN = "neewer_ble_extended"
 
 # BLE Characteristic UUIDs
 NEEWER_WRITE_CHARACTERISTIC_UUID = "69400002-b5a3-f393-e0a9-e50e24dcca99"

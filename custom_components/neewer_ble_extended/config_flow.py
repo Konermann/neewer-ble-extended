@@ -14,14 +14,17 @@ except ImportError:  # Older Home Assistant releases
 from homeassistant import config_entries
 from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
+    async_ble_device_from_address,
     async_discovered_service_info,
     async_last_service_info,
 )
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.translation import async_get_translations
 
-from .bridge import other_owns
+from . import migration
+from .bridge import BRIDGE, MIGRATION, other_owns
 from .const import (
     CONF_ADVERTISED_NAME,
     CONF_CCT_MAX_KELVIN,
@@ -63,6 +66,8 @@ class NeewerBLEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize the config flow."""
         self._discovered_devices: dict[str, str] = {}
+        self._skip_transfer = False
+        self._undo_id = None
         self._discovery_info: BluetoothServiceInfoBleak | None = None
 
     @staticmethod
@@ -122,10 +127,93 @@ class NeewerBLEConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    async def async_step_migrate(self, user_input=None):
+        """One confirmed transaction per light. Never import on discovery."""
+        entries = migration.candidates(self.hass)
+        returns = {
+            item.entry_id: item
+            for item in self.hass.config_entries.async_entries(DOMAIN)
+            if item.state == config_entries.ConfigEntryState.LOADED
+            and (record := item.data.get(MIGRATION, {})).get("phase") == "complete"
+            and self.hass.config_entries.async_get_entry(record["source"])
+        }
+        if user_input is not None:
+            selection = user_input["lamp"]
+            if selection == "new":
+                self._skip_transfer = True
+                return await self.async_step_user()
+            if selection in returns:
+                self._undo_id = selection
+                return await self.async_step_undo()
+            source = entries.get(selection)
+            if source is None:
+                return self.async_abort(reason="migration_conflict")
+            address = source.unique_id.upper()
+            await self.async_set_unique_id(address)
+            self._abort_if_unique_id_configured()
+            if (
+                async_ble_device_from_address(self.hass, address, connectable=True)
+                is None
+            ):
+                return self.async_abort(reason="migration_offline")
+            try:
+                plan = migration.prepare(self.hass, source)
+            except ConfigEntryError:
+                return self.async_abort(reason="migration_conflict")
+            data = dict(source.data)
+            data.pop(BRIDGE)
+            data[MIGRATION] = plan
+            return self.async_create_entry(
+                title=source.title, data=data, options=dict(source.options)
+            )
+        if not entries and not returns:
+            self._skip_transfer = True
+            return await self.async_step_user()
+        labels = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", [DOMAIN]
+        )
+
+        def label(name, default):
+            return labels.get(
+                f"component.{DOMAIN}.selector.migration.options.{name}", default
+            )
+
+        choices = {
+            key: f"{label('move', 'Move')} · {item.title} ({item.unique_id})"
+            for key, item in entries.items()
+        }
+        choices["new"] = label("new", "Add a new light")
+        for key, item in returns.items():
+            choices[key] = (
+                f"{label('undo', 'Return to Legacy')} · {item.title} ({item.unique_id})"
+            )
+        return self.async_show_form(
+            step_id="migrate",
+            data_schema=vol.Schema(
+                {vol.Required("lamp", default=next(iter(choices))): vol.In(choices)}
+            ),
+        )
+
+    async def async_step_undo(self, user_input=None):
+        target = self.hass.config_entries.async_get_entry(self._undo_id)
+        if target is None:
+            return self.async_abort(reason="migration_conflict")
+        if user_input is None:
+            return self.async_show_form(
+                step_id="undo", description_placeholders={"name": target.title}
+            )
+        try:
+            await migration.undo(self.hass, target)
+        except ConfigEntryError:
+            return self.async_abort(reason="migration_conflict")
+        return self.async_abort(reason="restored")
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Handle the initial step."""
+        if not self._skip_transfer and user_input is None:
+            return await self.async_step_migrate()
         errors: dict[str, str] = {}
 
         if user_input is not None:

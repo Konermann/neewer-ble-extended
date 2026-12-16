@@ -7,7 +7,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "custom_components" / "neewer_ble"
+COMPONENT = ROOT / "custom_components" / "neewer_ble_extended"
 
 
 def read_json(path):

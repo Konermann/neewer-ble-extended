@@ -98,8 +98,7 @@ async def dim(entity, client, scenario):
     return [decode(frame) for _, frame in client.frames]
 
 
-async def measure(scenario):
-    from custom_components.neewer_ble import light
+async def measure(scenario, light):
 
     ble = SimpleNamespace(name="NW-20220051&FFFFFFFF", address=ADDRESS, rssi=-61)
     params = inspect.signature(light.NeewerLightDevice).parameters
@@ -146,9 +145,12 @@ def main():
         raise SystemExit("Run python -I -B docs/cb100c.py PATH_TO_CHECKOUT without -O")
     checkout = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(checkout))
-    manifest = json.loads(
-        (checkout / "custom_components/neewer_ble/manifest.json").read_text()
-    )
+    components = checkout / "custom_components"
+    package = components / "neewer_ble_extended"
+    if not package.is_dir():
+        package = components / "neewer_ble"
+    manifest = json.loads((package / "manifest.json").read_text())
+    light = importlib.import_module(f"custom_components.{package.name}.light")
     revision = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
     ).strip()
@@ -157,14 +159,15 @@ def main():
         "commit": revision,
         "version": manifest["version"],
     }
-    asyncio.run(benchmark(result))
+    asyncio.run(benchmark(result, light))
     print(json.dumps(result))
 
 
-async def benchmark(result):
+async def benchmark(result, light):
     for scenario in ("serial", "white", "color", "kelvin", "idle", "pending"):
         samples = [
-            await asyncio.wait_for(measure(scenario), timeout=5) for _ in range(REPEATS)
+            await asyncio.wait_for(measure(scenario, light), timeout=5)
+            for _ in range(REPEATS)
         ]
         if scenario in ("idle", "pending") and samples[0] is not None:
             result[scenario] = {

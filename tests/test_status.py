@@ -11,8 +11,8 @@ if find_spec("homeassistant") is None:
 
 from test_device import lamp
 
-from custom_components.neewer_ble import device
-from custom_components.neewer_ble.protocol import add_checksum
+from custom_components.neewer_ble_extended import device
+from custom_components.neewer_ble_extended.protocol import add_checksum
 
 
 def frame(opcode, *payload):

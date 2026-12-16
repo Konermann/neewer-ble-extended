@@ -173,6 +173,6 @@ class NeewerBenchmarkButton(NeewerEntityMixin, ButtonEntity):
             f"```json\n{benchmark_text}\n```",
             title=f"{self.name} · {self._device.model_name}",
             notification_id=(
-                f"neewer_ble_benchmark_{self._device.address.replace(':', '_').lower()}"
+                f"neewer_ble_extended_benchmark_{self._device.address.replace(':', '_').lower()}"
             ),
         )

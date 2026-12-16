@@ -8,8 +8,10 @@ import types
 import unittest
 from pathlib import Path
 
-COMPONENT_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "neewer_ble"
-PACKAGE_NAME = "neewer_ble"
+COMPONENT_DIR = (
+    Path(__file__).resolve().parents[1] / "custom_components" / "neewer_ble_extended"
+)
+PACKAGE_NAME = "neewer_ble_extended"
 
 
 def load_component_module(name: str):

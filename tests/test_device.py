@@ -12,7 +12,7 @@ if find_spec("homeassistant") is None:
 from bleak.exc import BleakError
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.neewer_ble import connection, device, light
+from custom_components.neewer_ble_extended import connection, device, light
 
 
 class Client:

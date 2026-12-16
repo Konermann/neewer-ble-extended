@@ -1,6 +1,6 @@
 {
-  "domain": "neewer_ble",
-  "name": "Neewer BLE Lights Extended (Legacy)",
+  "domain": "neewer_ble_extended",
+  "name": "Neewer BLE Lights Extended",
   "after_dependencies": [
     "frontend",
     "http"
@@ -29,9 +29,9 @@
   "dependencies": [
     "bluetooth_adapters"
   ],
-  "documentation": "https://github.com/Konermann/neewer-ble-homeassistant",
+  "documentation": "https://github.com/Konermann/neewer-ble-extended",
   "integration_type": "device",
   "iot_class": "assumed_state",
-  "issue_tracker": "https://github.com/Konermann/neewer-ble-homeassistant/issues",
-  "version": "0.4.1"
+  "issue_tracker": "https://github.com/Konermann/neewer-ble-extended/issues",
+  "version": "0.5.0b1"
 }

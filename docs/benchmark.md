@@ -4,7 +4,7 @@
 
 On 16 December 2026 we ran four Home Assistant integrations against the same
 simulated CB100C. Each row links to the exact code tested. The Extended
-integration files match [release 0.4.0](https://github.com/Konermann/neewer-ble-homeassistant/releases/tag/0.4.0).
+integration files in this historical comparison match [release 0.4.0](https://github.com/Konermann/neewer-ble-homeassistant/releases/tag/0.4.0).
 
 | Integration | Idle (ms) | Power read pending (ms) | Final color | Final white point |
 | --- | ---: | ---: | --- | --- |
@@ -54,7 +54,7 @@ chosen checkout, so use trusted sources and a separate process for each.
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-.venv/bin/python -I -B docs/cb100c.py .
+.venv/bin/python -I -B docs/cb100c.py /path/to/extended-0.4.0
 .venv/bin/python -I -B docs/cb100c.py /path/to/another/checkout
 ```
 

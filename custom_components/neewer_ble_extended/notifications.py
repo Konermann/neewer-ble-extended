@@ -45,4 +45,4 @@ async def create_connection_failure_notification(
 
 def _connection_notification_id(device: NeewerLightDevice) -> str:
     """Return a stable notification id for connection failures."""
-    return f"neewer_ble_connection_{device.address.replace(':', '_').lower()}"
+    return f"neewer_ble_extended_connection_{device.address.replace(':', '_').lower()}"

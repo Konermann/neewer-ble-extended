@@ -16,10 +16,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .bridge import BRIDGE, CARD, other_owns
+from . import migration
+from .bridge import CARD, MIGRATION, other_owns
 from .const import (
     CONF_ADVERTISED_NAME,
     CONF_DEFAULT_BRIGHTNESS,
@@ -40,6 +42,7 @@ from .models import (
 
 _LOGGER = logging.getLogger(__name__)
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CONFIG_ENTRY_VERSION = 3
 
 PRIMARY_CONTROL_SUFFIXES = {
@@ -98,9 +101,31 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Neewer BLE Lights from a config entry."""
+    if MIGRATION in entry.data:
+        await migration.setup(hass, entry, _start, PLATFORMS)
+    else:
+        if other_owns(hass, entry.data[CONF_ADDRESS]):
+            raise ConfigEntryError(
+                translation_domain=DOMAIN, translation_key="other_owner"
+            )
+        await _start(hass, entry)
+
+    device = entry.runtime_data
+    if not device.paused:
+        initial_connect = hass.async_create_task(device.connect())
+
+        @callback
+        def cancel_connect() -> None:
+            initial_connect.cancel()
+
+        entry.async_on_unload(cancel_connect)
+    entry.async_on_unload(entry.add_update_listener(async_update_options))
+    return True
+
+
+async def _start(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Load platforms before starting the first connection."""
     address = entry.data[CONF_ADDRESS].upper()
-    if other_owns(hass, address):
-        raise ConfigEntryError(translation_domain=DOMAIN, translation_key="other_owner")
 
     def resolve():
         return async_ble_device_from_address(hass, address, connectable=True)
@@ -122,9 +147,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         or detect_model(stored_name) == UNKNOWN_MODEL
     ):
         name = live_name
-    if name != entry.data.get(CONF_ADVERTISED_NAME) or entry.data.get(BRIDGE) != 1:
+    if name != entry.data.get(CONF_ADVERTISED_NAME):
         hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_ADVERTISED_NAME: name, BRIDGE: 1}
+            entry, data={**entry.data, CONF_ADVERTISED_NAME: name}
         )
 
     device = NeewerLightDevice(
@@ -174,15 +199,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await device.close()
         raise
 
-    if not device.paused:
-        initial_connect = hass.async_create_task(device.connect())
-
-        @callback
-        def cancel_connect() -> None:
-            initial_connect.cancel()
-
-        entry.async_on_unload(cancel_connect)
-    entry.async_on_unload(entry.add_update_listener(async_update_options))
     return True
 
 
