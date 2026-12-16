@@ -1,62 +1,46 @@
-# CB100C hardware benchmark
+# CB100C Bluetooth benchmark
 
-Only **Extended** returned a power state on this lamp. All four Infinity reads succeeded in **176–206 ms**. In this first test, **Yurij Mikhalevich’s integration** had the lowest median connection time at **402 ms**. A [12-pair retest](#connection-retest) reversed the order.
+20 trials per integration on one CB100C. Timings are **mean ± sample standard deviation in milliseconds**. Connect excludes discovery. Each control call starts on an open connection and ends when the driver returns. Visible brightness and Home Assistant dashboard latency require separate measurements.
 
-![CB100C connection times in milliseconds. Four measurements per integration. Medians were 402 for yurijmikhalevich, 680 for darinlarimore, 823 for Extended and 1094 for phtg.](cb100c.svg)
+| Driver | Connect | On | Repeat on | Off | Power check | Replies |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Neewer BLE Lights Extended](https://github.com/Konermann/neewer-ble-extended/tree/f820ea03e7a098ff1af089ee5934564ee5510246) | 896 ± 694 | 51.97 ± 0.45 | 0.62 ± 0.23 | 0.63 ± 0.22 | 174 ± 22 | 20/20 |
+| [darinlarimore](https://github.com/darinlarimore/neewer-ble-homeassistant/tree/341b253797949dd81db878243264d54616cf2f0a) | 858 ± 610 | 0.55 ± 0.29 | 0.57 ± 0.53 | 0.35 ± 0.16 | 2111 ± 19 | 0/20 |
+| [phtg](https://github.com/phtg/neewer-ble-homeassistant/tree/67da3a4fc44dd3c36a593b359a424fa2c10458fb) | 1079 ± 931 | 0.34 ± 0.15 | 0.37 ± 0.26 | 0.40 ± 0.32 | 2120 ± 23 | 0/20 |
+| [yurijmikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/tree/d64c668680dfadcedfd064f1024d73d6138adadd) | 858 ± 577 | 51.70 ± 0.29 | 0.35 ± 0.15 | 0.51 ± 0.44 | — | Unsupported |
 
-[Raw observations (JSONL)](cb100c.jsonl) · [Hardware test script](cb100c.py) · [Summary](../README.md#cb100c-hardware-test)
+**Power checks.** Neewer BLE Lights Extended returned a valid state on all 20 checks. For Darin and phtg the power check column shows time spent waiting without a usable reply. Yurij has no power read.
 
-| Source at test time | Connection times in ms, in run order | Median power call | Result |
-| :--- | :--- | ---: | :--- |
-| [Extended 0.5.0b1](https://github.com/Konermann/neewer-ble-extended/tree/daa3bc08e673ab9665cef3ea6773c79770682e47) | 998.3, 451.2, 2062.5, 648.4 | 191 ms | 4/4 valid replies |
-| [darinlarimore 0.3.0](https://github.com/darinlarimore/neewer-ble-homeassistant/tree/341b253797949dd81db878243264d54616cf2f0a) | 292.5, 794.9, 564.4, 1165.0 | 2127 ms | 0/4 valid replies |
-| [phtg 0.4.0-beta.3](https://github.com/phtg/neewer-ble-homeassistant/tree/67da3a4fc44dd3c36a593b359a424fa2c10458fb) | 996.0, 1296.2, 1086.6, 1101.8 | 2204 ms | 0/4 valid replies |
-| [yurijmikhalevich 0.3.0](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/tree/d64c668680dfadcedfd064f1024d73d6138adadd) | 351.4, 413.1, 390.6, 1612.3 | — | No method |
+**Switching.** Neewer BLE Lights Extended and Yurij wake the lamp and send the brightness in two writes about 50 ms apart. They send one standby command for off. Darin and phtg leave the lamp powered and use a single brightness write for each change. These different operations explain the gap in warm on times.
 
-A power call includes the wait for a reply. For darinlarimore and phtg the wait ended without a usable power state. Those durations measure unsuccessful calls. No commands changed the lamp output, so this test cannot rank dimming speed or visible response.
+**Connection reuse.** Each driver kept the same connection for on, repeat and off in all 20 trials. Repeating the same request after 700 ms caused one more write in every case.
 
-## Method
+Darin’s [0.2.1 driver](https://github.com/darinlarimore/neewer-ble-homeassistant/blob/1f5e2d2994d1e1e32991479e9eda3ced53e9e292/custom_components/neewer_ble/neewer_device.py#L318-L350) normally closed the link after each command. [0.3.0](https://github.com/darinlarimore/neewer-ble-homeassistant/blob/341b253797949dd81db878243264d54616cf2f0a/README.md#options) keeps it open for 10 minutes by default. Our default has no idle timeout. Both drivers combine changes waiting in the queue.
 
-On 16 December 2026 we used one CB100C, one Mac running macOS 26.6.2 and direct Bluetooth (−87 to −74 dBm). We called each checkout’s actual device class outside the Home Assistant UI. The test used Python 3.14.7, Home Assistant Core 2026.12.2, Bleak 3.0.2 and bleak-retry-connector 4.7.1.
+## Conditions
 
-Each trial used a fresh process, scanned for four seconds, timed `connect()` with state sync off, then timed `async_get_power_status()` where available and disconnected. We supplied the lamp’s hardware address for Infinity because macOS exposes a UUID. The timers exclude discovery, imports and disconnect. A valid read means the integration returned a Boolean power state. We did not independently verify it with a sensor.
+- 16 December 2026, direct Bluetooth on one Mac running macOS 26.6.2. Signal ranged from -86 to -74 dBm. Python 3.14.7, Home Assistant Core 2026.12.2, Bleak 3.0.2 and bleak-retry-connector 4.7.1.
+- The table links to the tested revisions. Neewer BLE Lights Extended used development revision `f820ea0`, Darin 0.3.0, phtg 0.4.0-beta.3 and Yurij 0.3.0.
+- Each round ran all four drivers. Each ran first, second, third and fourth five times. Each trial used a fresh device instance and a new connection. The OS may cache Bluetooth services. The same hardware address was available to all drivers.
+- Startup sync was off for the connection timer. We set phtg’s `keep_connected` option so all four could run on an open link. The other three used their default connection policies.
+- Outside the timers we set brightness to zero and prepared the driver's normal off state. We requested 5% white at 4000 K, repeated it after 700 ms, then requested off 700 ms later. A separate power query followed 250 ms after off where supported. This query does not contribute to either switching time.
 
-We rotated the order for four rounds. Two scans missed the lamp before connecting, one each for phtg and Extended. We kept both `not_seen` records and retried them at the end. The medians use all 16 completed connections. Radio conditions varied and the operating system may cache services. Four trials on one device cannot predict other adapters, proxies or lamps.
+## Reproduce
 
-## Reproduce the four-driver test
+[Raw trials](cb100c.jsonl) · [Test script](cb100c.py) · [README](../README.md#cb100c-hardware-test)
 
-Use the linked revisions in separate checkouts. Disconnect other controllers and keep just one CB100C in range. On macOS, set `NEEWER_BLE_ADDRESS` privately to the lamp’s Bluetooth MAC for the Infinity read. The output omits device identifiers and the power state.
+Recalculate the table without connecting to a light.
+
+```sh
+python3 docs/summarize.py
+```
+
+For a live run use the four pinned checkouts in table order, one available CB100C and the dependencies in `requirements-test.txt`. On macOS set `NEEWER_BLE_ADDRESS` privately to the lamp's Bluetooth MAC. Close other controllers. The default command only checks identity and power.
 
 ```sh
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -r requirements-test.txt
-.venv/bin/python -I -B docs/cb100c.py /path/to/checkout
+.venv/bin/python -I -B docs/cb100c.py . /path/to/darinlarimore /path/to/phtg /path/to/yurijmikhalevich
 ```
 
-Run the last command once per sample in a new process. Wait at least two seconds between samples. In table order A–D, the rounds were A B C D, B D A C, D C B A and C A D B. Reconnect your controller when finished.
-
-## Connection retest
-
-The original four trials per driver did not establish a speed advantage. On 16 December 2026 we repeated the comparison on the same lamp and Mac. The median order reversed. Extended had the shorter connection time in 8 of 12 pairs.
-
-| Driver | Connections | Median connect | Range | Median time outside the connector |
-| :--- | ---: | ---: | ---: | ---: |
-| Extended 0.5.0b1 | 12 | 419 ms | 337–3047 ms | 0.14 ms |
-| yurijmikhalevich 0.3.0 | 12 | 853 ms | 339–3490 ms | 0.07 ms |
-
-[Extended](https://github.com/Konermann/neewer-ble-extended/blob/daa3bc08e673ab9665cef3ea6773c79770682e47/custom_components/neewer_ble_extended/connection.py#L193-L250) and [yurijmikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/blob/d64c668680dfadcedfd064f1024d73d6138adadd/custom_components/neewer_ble/neewer_device.py#L271-L291) both call `establish_connection` with `BleakClientWithServiceCache` and three attempts allowed. All 24 connections succeeded on the first attempt. The largest variation occurred inside CoreBluetooth before service discovery. Median service discovery took 158 and 151 ms respectively. Signal strength varied from −95 to −77 dBm. The ordering is too variable to rank the drivers by connection speed.
-
-### Time to sync power
-
-Normal Extended startup also reads the light after connecting. We timed this separately using fresh device instances. The CB100C answered every Infinity power request. The additional standard channel request went unanswered in all three baseline trials and took a median of 810 ms.
-
-| CB100C startup | Valid Infinity replies | Median time after connecting |
-| :--- | ---: | ---: |
-| Extended 0.5.0b1 | 3/3 | 985 ms |
-| Skip the optional channel request after a verified Infinity reply | 4/4 | 188 ms |
-
-This saved about **0.8 seconds** during state synchronization on this lamp. A separate **Refresh state** on the final connection still tried both reads and received the Infinity reply. No light output commands were sent.
-
-[Trial data (CSV)](cb100c-retest.csv) follows execution order. Each connection used a new device object with a fresh three-second scan, repeated if needed. The connection-only trials ran in one Python process, alternating which driver went first in each pair, with state sync disabled. Each trial held the connection for another 250 ms and waited 1.75 s after disconnecting. We timed the real calls with `perf_counter`. The two baseline startup checks before the pairs and one after used the same code as 0.5.0b1. Four more startup checks ran in a new process with the change in `6015b9b`.
-
-In the CSV, `elapsed_ms` covers the driver's entire connect call. `connector_ms` covers the shared retry connector and includes `backend_ms`, which in turn includes `services_ms`. Subtract connector time from elapsed time for driver overhead on connection-only rows or for synchronization time on startup rows. The last manual refresh is excluded from all connect timings. Empty cells indicate calls that did not run.
+**Adding `--cycle` operates the light 80 times at 5% and 4000 K.** The script attempts to restore and verify the original power state. Previous brightness, color and effects cannot be read from the power reply. Save your settings first. Redirect standard output to a new file, then pass that file to `docs/summarize.py`.

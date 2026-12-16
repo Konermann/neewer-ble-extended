@@ -8,7 +8,7 @@
 [![Install Neewer BLE Lights Extended in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-**We think Extended is the best choice for CB100C studio lighting in Home Assistant.** Dim while you drag with the [Live Brightness card](docs/guide.md#live-brightness-while-dragging), save three presets per light and read power status over Neewer Infinity.
+**We think Neewer BLE Lights Extended is the best choice for CB100C studio lighting in Home Assistant.** Dim while you drag with the [Live Brightness card](docs/guide.md#live-brightness-while-dragging), save three presets per light and read power status over Neewer Infinity.
 
 Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on **CB100C** and **MS150B**. [More models](docs/guide.md#supported-devices)
 
@@ -22,16 +22,18 @@ Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on *
 
 ## CB100C hardware test
 
-**Extended was the only integration to read power status** on our CB100C. All four connected. We measured four connections per integration on one Mac, excluding discovery. Connection times varied enough to reverse the ranking in a [12-pair retest](docs/benchmark.md#connection-retest).
+**Neewer BLE Lights Extended was the only integration to report power.** All 20 reads succeeded in **174 ± 22 ms**.
 
-| Integration | Median connection | Valid power reads | Median valid reply |
+| Integration | Connect | On | Off |
 | :--- | ---: | ---: | ---: |
-| [Extended 0.5.0b1](https://github.com/Konermann/neewer-ble-extended/tree/daa3bc08e673ab9665cef3ea6773c79770682e47) | 823 ms | **4/4** | **191 ms** |
-| [darinlarimore 0.3.0](https://github.com/darinlarimore/neewer-ble-homeassistant/tree/341b253797949dd81db878243264d54616cf2f0a) | 680 ms | 0/4 | No valid reply |
-| [phtg 0.4.0-beta.3](https://github.com/phtg/neewer-ble-homeassistant/tree/67da3a4fc44dd3c36a593b359a424fa2c10458fb) | 1094 ms | 0/4 | No valid reply |
-| [yurijmikhalevich 0.3.0](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/tree/d64c668680dfadcedfd064f1024d73d6138adadd) | 402 ms | Unsupported | — |
+| [Neewer BLE Lights Extended](https://github.com/Konermann/neewer-ble-extended/tree/f820ea03e7a098ff1af089ee5934564ee5510246) | 896 ± 694 | 51.97 ± 0.45 | 0.63 ± 0.22 |
+| [darinlarimore](https://github.com/darinlarimore/neewer-ble-homeassistant/tree/341b253797949dd81db878243264d54616cf2f0a) | 858 ± 610 | 0.55 ± 0.29 | 0.35 ± 0.16 |
+| [phtg](https://github.com/phtg/neewer-ble-homeassistant/tree/67da3a4fc44dd3c36a593b359a424fa2c10458fb) | 1079 ± 931 | 0.34 ± 0.15 | 0.40 ± 0.32 |
+| [yurijmikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant/tree/d64c668680dfadcedfd064f1024d73d6138adadd) | 858 ± 577 | 51.70 ± 0.29 | 0.51 ± 0.44 |
 
-[Chart and method](docs/benchmark.md) · [Raw data (JSONL)](docs/cb100c.jsonl) · [Setup and troubleshooting](docs/guide.md)
+Timings show **mean ± sample SD in milliseconds** over 20 trials per driver. On and off measure command submission on an open connection. Our integration and Yurij’s use standby. Darin and phtg dim to zero.
+
+[Method and power checks](docs/benchmark.md) · [Raw data](docs/cb100c.jsonl) · [Setup and troubleshooting](docs/guide.md)
 
 ## Acknowledgments
 
