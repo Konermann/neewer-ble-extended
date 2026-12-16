@@ -104,10 +104,10 @@ Use the normal power control for off. Moving the slider on an off light turns it
   read first and fall back to a standard read if the lamp doesn't answer.
   The integration remembers the working format for each lamp until reload.
   Standard and hybrid profiles keep their direct power query.
-- On the **CB100C**, a valid Infinity power reply normally completes startup.
+- On all models, the first valid power reply normally completes startup.
   **Refresh state** also asks for brightness and color. If the lamp returns
   settings, reconnects check for them until the integration reloads. The
-  additional check also runs after a failed Infinity read or when using
+  additional check also runs if no power read succeeds or when using
   brightness zero to turn the light off.
 - The [Infinity reply](https://github.com/verygeeky/neewer-hardware/blob/main/protocol.md#reply--notification-reference)
   supplies power and a mode code. Brightness, colour and FX settings only

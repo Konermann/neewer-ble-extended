@@ -399,7 +399,7 @@ class DeviceTest(unittest.IsolatedAsyncioTestCase):
                 self.client.receive(0, bytearray([0x78, 0x87, 3, 80, 54, 49]))
 
         self.client.write_gatt_char = respond
-        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertTrue(await self.d.refresh_state())
         self.d.restore_settings({"brightness": 23})
         self.assertTrue(self.d.is_on)
         self.assertEqual(self.d.brightness, 80)

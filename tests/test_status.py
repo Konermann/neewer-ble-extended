@@ -140,11 +140,13 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.d.brightness, 67)
         self.assertEqual(self.opcodes(), [0x8E, 0x84, 0x8E, 0x84])
 
-    async def test_cb100c_fallback_still_checks_for_channel_state(self):
+    async def test_standard_fallback_success_also_finishes_sync(self):
         self.replies = {0x85: [DIRECT], 0x84: [CCT]}
         self.assertTrue(await self.d.async_sync_state_after_connect())
-        self.assertEqual(self.opcodes(), [0x8E, 0x85, 0x84])
-        self.assertEqual(self.d.brightness, 47)
+        self.assertEqual(self.opcodes(), [0x8E, 0x85])
+        self.assertTrue(self.d.is_on)
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertEqual(self.opcodes(), [0x8E, 0x85, 0x85])
 
     async def test_cb100c_previous_infinity_success_does_not_hide_failed_read(self):
         self.replies[0x8E] = [ON]
@@ -154,12 +156,25 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.opcodes(), [0x8E, 0x8E, 0x85, 0x84])
         self.assertEqual(self.d.brightness, 47)
 
-    async def test_other_infinity_models_still_probe_channel(self):
-        other, client = self._lamp("NW-20220035")
-        self.replies = {0x8E: [ON], 0x84: [CCT]}
-        self.assertTrue(await other.async_sync_state_after_connect())
-        self.assertEqual([frame[1] for frame in client.frames], [0x8E, 0x84])
-        self.assertEqual(other.brightness, 47)
+    async def test_first_verified_power_stops_reads_across_profiles(self):
+        for name, opcode, reply in (
+            ("NW-20220035", 0x8E, OFF),
+            ("NEEWER-TL97C", 0x85, frame(2, 2)),
+            ("NEEWER-RGB660", 0x85, frame(2, 2)),
+        ):
+            with self.subTest(name=name):
+                other, client = self._lamp(name)
+                self.replies = {opcode: [reply], 0x84: [CCT]}
+                self.assertTrue(await other.async_sync_state_after_connect())
+                self.assertIs(other.is_on, False)
+                self.assertEqual([frame[1] for frame in client.frames], [opcode])
+                self.assertTrue(await other.refresh_state())
+                self.assertEqual(other.brightness, 47)
+                self.assertTrue(await other.async_sync_state_after_connect())
+                self.assertEqual(
+                    [frame[1] for frame in client.frames],
+                    [opcode, opcode, 0x84, opcode, 0x84],
+                )
 
     async def test_unanswered_reads_suspend_independently_and_recover(self):
         # Soft off requires a brightness check even after a valid power reply.

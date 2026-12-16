@@ -106,9 +106,7 @@ class NeewerLightDevice:
         self._poll_backoff_until = 0.0
         self._last_poll_skip_reason: str | None = None
         self._preferred_power: str | None = None
-        self._probe_channel_after_infinity = (
-            self._model_info.probe_channel_after_infinity
-        )
+        self._channel_state_seen = False
         self._power_attempts: list[dict] = []
         self._read_support = {key: QuerySupport() for key in ("standard", "channel")}
         if self.uses_infinity_protocol:
@@ -872,7 +870,7 @@ class NeewerLightDevice:
             return False
 
     async def async_sync_state_after_connect(self, *, force: bool = False) -> bool:
-        """Try once to sync power and color state after a new BLE connection."""
+        """Stop after verified power unless we need additional lamp settings."""
         if (
             (not force and self._poll_backoff_remaining())
             or self._pending is not None
@@ -898,14 +896,13 @@ class NeewerLightDevice:
 
         if stale():
             return False
-        # A verified Infinity reply gives power, but cannot resolve soft off.
-        # Always allow manual refresh to discover firmware with channel state.
+        # Channel state is optional. Probe on demand, when power is unknown,
+        # when zero brightness matters, or after a useful settings reply.
         channel_status = None
         if (
             force
-            or self._probe_channel_after_infinity
             or power_status is None
-            or self._preferred_power != "infinity"
+            or self._channel_state_seen
             or self._power_off_with_brightness_zero
         ):
             channel_status = await self.async_get_channel_status(
@@ -928,7 +925,7 @@ class NeewerLightDevice:
                     and parsed_state.get("brightness", 0) > 0
                 ):
                     self._state.is_on = True
-                self._probe_channel_after_infinity = True
+                self._channel_state_seen = True
                 self._apply_synced_state(parsed_state)
                 synced = True
 
