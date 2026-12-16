@@ -385,6 +385,74 @@ class DeviceTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(d.is_on)
         self.assertEqual(client.frames[-1][3], 63)
 
+    async def test_warm_soft_off_restores_with_one_setting_write(self):
+        for name, opcode in (("NW-20220051", 0x90), ("NEEWER-TL97C", 0x87)):
+            with self.subTest(name=name):
+                d, client = lamp(name, power_off_with_brightness_zero=True)
+                self.addAsyncCleanup(d.close)
+                await d.turn_on(63, 4000)
+                await d.turn_off()
+                await d.turn_off()
+                client.frames.clear()
+                self.assertTrue(await d.turn_on(25, 4100))
+                self.assertEqual([frame[1] for frame in client.frames], [opcode])
+                self.assertEqual(d.brightness, 25)
+
+    async def test_soft_off_never_assumes_unknown_lamp_is_awake(self):
+        d, client = lamp("NW-20220051", power_off_with_brightness_zero=True)
+        self.addAsyncCleanup(d.close)
+        await d.turn_off()
+        await d.turn_on()
+        self.assertEqual([f[1] for f in client.frames[-2:]], [0x8D, 0x90])
+        await d.turn_off()
+        d._apply_power_status(False)
+        await d.turn_on()
+        self.assertEqual([f[1] for f in client.frames[-2:]], [0x8D, 0x90])
+
+    async def test_soft_off_reconnect_needs_wake_without_a_fresh_power_read(self):
+        d, _ = lamp("NW-20220051", power_off_with_brightness_zero=True)
+        self.addAsyncCleanup(d.close)
+        await d.turn_on(35, 4300)
+        await d.turn_off()
+        await d.disconnect()
+        new = Client()
+        with patch.object(connection, "establish_connection", return_value=new):
+            self.assertTrue(await d.connect(sync_state=False))
+            self.assertTrue(await d.turn_on())
+        self.assertEqual([f[1] for f in new.frames], [0x8D, 0x90])
+        self.assertEqual(d.brightness, 35)
+
+    async def test_stale_soft_off_retry_rebuilds_an_infinity_wake(self):
+        d, old = lamp(
+            "NW-20220051",
+            power_off_with_brightness_zero=True,
+            resolve=lambda: self.d._connection.ble_device,
+        )
+        self.addAsyncCleanup(d.close)
+        await d.turn_on(5, 4000)
+        await d.turn_off()
+        old.failure = len(old.frames)
+        new = Client()
+        with (
+            patch.object(connection, "establish_connection", return_value=new),
+            self.assertLogs(connection.__name__),
+        ):
+            self.assertTrue(await d.turn_on(5, 4000))
+        self.assertEqual([f[1] for f in new.frames], [0x8D, 0x90])
+
+    async def test_first_signal_sets_delay_without_losing_failure_backoff(self):
+        ble = SimpleNamespace(name="NW-20220051", address="01:02:03:04:05:06")
+        link = connection.NeewerBLEConnection(ble, ble.name)
+        self.assertEqual(link.command_delay_for(2), 0.05)
+        link.update_ble_device(ble, -80)
+        self.assertEqual(link.command_delay_for(2), 0.03)
+        self.assertEqual(link.command_delay_for(1), 0)
+        link._record_write_result(False, 2)
+        link.update_ble_device(ble, -70)
+        self.assertAlmostEqual(link.command_delay_for(2), 0.05)
+        link.update_ble_device(ble, -95)
+        self.assertEqual(link.command_delay_for(2), 0.06)
+
     async def test_live_status_wins_over_restored_settings(self):
         self.d.restore_settings({"brightness": 36, "color_temp": 4100})
         self.assertEqual(self.d.brightness, 36)

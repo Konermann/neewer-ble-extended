@@ -106,6 +106,9 @@ class NeewerLightDevice:
         self._poll_backoff_until = 0.0
         self._last_poll_skip_reason: str | None = None
         self._preferred_power: str | None = None
+        # Zero brightness can look off to HA while the lamp remains awake.
+        # Evidence of power is valid only on the current BLE connection.
+        self._awake_generation: int | None = None
         self._channel_state_seen = False
         self._power_attempts: list[dict] = []
         self._read_support = {key: QuerySupport() for key in ("standard", "channel")}
@@ -677,14 +680,20 @@ class NeewerLightDevice:
                         self._commands(kind, state), queued_at
                     )
             except asyncio.CancelledError:
+                self._awake_generation = None
                 self._state.is_on = None
                 self.notify_update_callbacks()
                 raise
             if not success:
+                self._awake_generation = None
                 if self._connection.sent_count:
                     self._state.is_on = None
                 self.notify_update_callbacks()
                 return False
+            if state.is_on is True:
+                self._awake_generation = self._connection.generation
+            elif not self._power_off_with_brightness_zero:
+                self._awake_generation = None
         self._state = state
         if kind != "off":
             self._has_settings = True
@@ -737,7 +746,12 @@ class NeewerLightDevice:
                     state.brightness, state.color_temp, state.green_magenta
                 )
             ]
-        if state.is_on is True and (self.is_on is not True or not self.is_connected):
+        awake = (
+            self.is_connected
+            and self._awake_generation == self._connection.generation
+            and (self.is_on is True or self._power_off_with_brightness_zero)
+        )
+        if state.is_on is True and not awake:
             commands.insert(0, p.build_power_command(True))
         return commands
 
@@ -785,6 +799,7 @@ class NeewerLightDevice:
                 power = parse_power_reply(command, response)
                 if power is not None:
                     self._preferred_power = method
+                    self._awake_generation = generation if power else None
                     return power
             # A transport failure or interrupted read is not a protocol mismatch.
             if trace.get("stage") != "reply":
@@ -1100,6 +1115,7 @@ class NeewerLightDevice:
             }
 
     def _apply_power_status(self, power_status: bool) -> None:
+        self._awake_generation = self._connection.generation if power_status else None
         # Soft off leaves the lamp powered. A power-only response cannot
         # distinguish it from a lit lamp without a brightness reading.
         if (

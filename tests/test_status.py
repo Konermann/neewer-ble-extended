@@ -176,6 +176,15 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
                     [opcode, opcode, 0x84, opcode, 0x84],
                 )
 
+    async def test_reported_standby_invalidates_a_warm_soft_off(self):
+        self.d.set_defaults(5, 4000, soft_off=True)
+        await self.d.turn_on(5, 4000)
+        await self.d.turn_off()
+        self.replies[0x8E] = [OFF]
+        self.assertIs(await self.d.async_get_power_status(0.02), False)
+        await self.d.turn_on()
+        self.assertEqual(self.opcodes()[-2:], [0x8D, 0x90])
+
     async def test_channel_number_alone_does_not_enable_automatic_reads(self):
         self.replies = {0x8E: [ON], 0x84: [frame(1, 3)]}
         self.assertTrue(await self.d.refresh_state())

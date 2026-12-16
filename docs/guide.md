@@ -142,7 +142,7 @@ the device. Defaults and connection settings apply without a reload.
 | Pause Bluetooth control | Release the session and block commands until resumed. Also available as a switch on the device. |
 | Disconnect after inactivity | Set to 0 for persistent control (default) or 1–3600 seconds to release the adapter slot when idle. The next command reconnects. |
 | Default color temperature | Initial color temperature. Uses the lowest configured CCT if unset. |
-| Brightness `0` off mode | Sends zero brightness instead of the Neewer power-off command |
+| Brightness `0` off mode | Keeps the lamp powered at zero brightness. On the same connection, a lamp known to be awake can return to steady light without a wake command. Standby remains the default. |
 | Model override | Forces a known model profile when auto-detection is wrong |
 | Lowest/highest CCT | Overrides the model Kelvin range, for example `2700` to `6500` |
 | Supports RGB / HS color | Enables or disables RGB color support |

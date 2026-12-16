@@ -159,12 +159,14 @@ class NeewerBLEConnection:
             self._rssi = getattr(ble_device, "rssi", None)
 
         if self.rssi != old_rssi:
-            self._adaptive_command_delay = max(
-                command_delay_for_rssi(self.rssi),
-                min(self._adaptive_command_delay, MAX_INTER_COMMAND_DELAY),
-            )
-
-        if self.rssi != old_rssi:
+            # Bleak may only supply the first RSSI via HA's advertisement.
+            baseline = command_delay_for_rssi(self.rssi)
+            if old_rssi is None and not self._write_failures:
+                self._adaptive_command_delay = baseline
+            else:
+                self._adaptive_command_delay = max(
+                    baseline, min(self._adaptive_command_delay, MAX_INTER_COMMAND_DELAY)
+                )
             self.notify_update_callbacks()
 
     def _current_device(self) -> BLEDevice:
