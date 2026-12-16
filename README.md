@@ -22,7 +22,7 @@ Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on *
 
 ## CB100C hardware test
 
-**Extended was the only integration to read power status** on our CB100C. All four connected. We measured four connections per integration on one Mac, excluding discovery. These timings cover Bluetooth calls only.
+**Extended was the only integration to read power status** on our CB100C. All four connected. We measured four connections per integration on one Mac, excluding discovery. Connection times varied enough to reverse the ranking in a [12-pair retest](docs/benchmark.md#connection-retest).
 
 | Integration | Median connection | Valid power reads | Median valid reply |
 | :--- | ---: | ---: | ---: |
