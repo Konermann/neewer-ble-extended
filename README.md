@@ -8,23 +8,30 @@
 [![Install Neewer BLE Lights Extended in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-**We think Neewer BLE Lights Extended is the best choice for CB100C studio lighting in Home Assistant.** Dim while you drag with the [Live Brightness card](docs/guide.md#live-brightness-while-dragging), save three presets per light and read power status over Neewer Infinity.
+**Neewer BLE Lights Extended is the best choice for controlling the CB100C in Home Assistant.**
 
-Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on **CB100C** and **MS150B**. [More models](docs/guide.md#supported-devices)
+It was the only integration in our [four-driver benchmark](docs/benchmark.md#earlier-connection-and-power-tests) to report power. Neewer Infinity returned **20/20 valid replies** in **174 ± 22 ms** per check.
+
+## Supported lights
+
+| Support | Neewer models |
+| :--- | :--- |
+| Tested on | **CB100C**, **MS150B** |
+| Should support | CB60B, CB300B, GL1, GL1C, GL1 Pro, MS60C, MS150C, PL60C, RGB1, RGB176, RGB480, RGB512, RGB530, RGB530 PRO, RGB660, RGB660 PRO, RGB800, RGB960, SL-80, SNL-480, SNL-530, SNL-660, TL60 RGB, TL97C RGB |
+| [Experimental](docs/guide.md#supported-devices) | AP150C, RGB168, SNL-1320 |
 
 <a id="migration"></a>
 
 ## Install
 
-1. [Open Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration) on **Home Assistant 2026.12.2+**. Or use **Settings → Marketplace → Add from link** with `Konermann/neewer-ble-extended`.
-2. Enable **Pre-release**, install **0.5.0b1** and restart Home Assistant. No HACS required.
-3. Add your light under **Settings → Devices & services**. If offered, choose **Move** to keep your entity IDs.
+Requires Home Assistant **2026.12.2+** and local Bluetooth or an ESPHome Bluetooth proxy. No HACS required.
+
+1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration), enable **Pre-release** and install **0.5.0b1**.
+2. Restart Home Assistant and add the light under **Settings → Devices & services**. Choose **Move** if offered to keep your entity IDs.
 
 ## CB100C hardware test
 
-Neewer BLE Lights Extended was the only one of four integrations to report the lamp’s power state in a [separate benchmark](docs/benchmark.md#earlier-connection-and-power-tests). It returned **20/20 valid replies** in **174 ± 22 ms** per check (mean ± sample SD).
-
-Turning on from **standby** takes two writes. With **brightness 0**, the lamp stays powered and one write restores brightness.
+Waking from standby takes two writes. Brightness 0 keeps the lamp powered.
 
 | Off mode | Integration | On (ms) | Off (ms) |
 | :--- | :--- | ---: | ---: |
@@ -34,14 +41,14 @@ Turning on from **standby** takes two writes. With **brightness 0**, the lamp st
 | Brightness 0 | darinlarimore | 0.42 ± 0.18 | 0.35 ± 0.15 |
 | Brightness 0 | phtg | 0.33 ± 0.11 | 0.33 ± 0.16 |
 
-20 trials per row on one CB100C. Timings show mean ± sample SD for commands on an open Bluetooth connection. Visible light output was not timed.
+Command times on an open Bluetooth connection (mean ± sample SD, 20 trials per row). The [tested build](https://github.com/Konermann/neewer-ble-extended/tree/fa5a7e1769f038e106af6c4db1d531650c0313b8) includes improvements after 0.5.0b1.
 
-The lamp confirmed standby **20/20** times with Neewer BLE Lights Extended and **0/20** with yurijmikhalevich. The speed improvements are in the [development build](https://github.com/Konermann/neewer-ble-extended/tree/fa5a7e1769f038e106af6c4db1d531650c0313b8) after 0.5.0b1.
+The CB100C confirmed standby **20/20** times with Neewer BLE Lights Extended and **0/20** with yurijmikhalevich.
 
-[Method and power checks](docs/benchmark.md) · [Raw data](docs/power_modes.jsonl) · [Setup and troubleshooting](docs/guide.md)
+[Setup guide](docs/guide.md) · [Benchmark](docs/benchmark.md) · [Raw data](docs/power_modes.jsonl)
 
 ## Acknowledgments
 
-Thanks to [Darin Larimore](https://github.com/darinlarimore/neewer-ble-homeassistant) for the original integration, [phtg](https://github.com/phtg/neewer-ble-homeassistant) and [Yurij Mikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant) for device support, and the [NeewerLite](https://github.com/keefo/NeewerLite), [NeewerLite-Python](https://github.com/taburineagle/NeewerLite-Python) and [Neewer hardware](https://github.com/verygeeky/neewer-hardware) contributors for protocol research.
+Original integration by [Darin Larimore](https://github.com/darinlarimore/neewer-ble-homeassistant). Device support by [phtg](https://github.com/phtg/neewer-ble-homeassistant) and [Yurij Mikhalevich](https://github.com/yurijmikhalevich/neewer-ble-homeassistant). Protocol research by [NeewerLite](https://github.com/keefo/NeewerLite), [NeewerLite-Python](https://github.com/taburineagle/NeewerLite-Python) and [Neewer hardware](https://github.com/verygeeky/neewer-hardware).
 
 Unofficial community integration · [MIT license](LICENSE)
