@@ -176,6 +176,37 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
                     [opcode, opcode, 0x84, opcode, 0x84],
                 )
 
+    async def test_channel_number_alone_does_not_enable_automatic_reads(self):
+        self.replies = {0x8E: [ON], 0x84: [frame(1, 3)]}
+        self.assertTrue(await self.d.refresh_state())
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertEqual(self.opcodes(), [0x8E, 0x84, 0x8E])
+
+    async def test_turn_off_interrupts_learned_channel_probe(self):
+        self.replies = {0x8E: [ON], 0x84: [CCT]}
+        self.assertTrue(await self.d.refresh_state())
+        self.replies.pop(0x84)
+        waiting = asyncio.Event()
+        write = self.client.write_gatt_char
+
+        async def watch(uuid, data, response):
+            await write(uuid, data, response)
+            if data[1] == 0x84:
+                waiting.set()
+
+        self.client.write_gatt_char = watch
+        with patch.object(device, "CONNECT_STATE_SYNC_TIMEOUT", 5):
+            sync = asyncio.create_task(self.d.async_sync_state_after_connect())
+            await asyncio.wait_for(waiting.wait(), 1)
+            late_notification = self.client.receive
+            self.assertTrue(await asyncio.wait_for(self.d.turn_off(), 1))
+            self.assertFalse(await sync)
+        late_notification(0, bytearray(CCT))
+        self.assertFalse(self.d.is_on)
+        self.assertFalse(self.client.subscribed)
+        self.assertEqual(self.opcodes(), [0x8E, 0x84, 0x8E, 0x84, 0x8D])
+        self.assertEqual(self.d.adaptive_performance["poll_failures"], 0)
+
     async def test_unanswered_reads_suspend_independently_and_recover(self):
         # Soft off requires a brightness check even after a valid power reply.
         self.d.set_defaults(100, 4100, soft_off=True)
