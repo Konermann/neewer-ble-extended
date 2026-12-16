@@ -22,6 +22,8 @@ Control lights locally over Bluetooth or an ESPHome Bluetooth proxy. Tested on *
 
 ## CB100C hardware test
 
+Neewer BLE Lights Extended was the only one of four integrations to report the lamp’s power state in a [separate benchmark](docs/benchmark.md#earlier-connection-and-power-tests). It returned **20/20 valid replies** in **174 ± 22 ms** per check (mean ± sample SD).
+
 Turning on from **standby** takes two writes. With **brightness 0**, the lamp stays powered and one write restores brightness.
 
 | Off mode | Integration | On (ms) | Off (ms) |
