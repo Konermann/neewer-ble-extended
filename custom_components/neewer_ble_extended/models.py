@@ -28,6 +28,8 @@ class ModelInfo:
     light_type: int
     # Some lamps use standard CCT but the extended short scene packet.
     short_fx: bool = False
+    # Some Infinity lamps answer addressed power reads but ignore standard 0x84.
+    probe_channel_after_infinity: bool = True
 
     @property
     def fx_type(self) -> int:
@@ -66,7 +68,9 @@ SUPPORTED_MODELS: dict[str, ModelInfo] = {
     "GL1C": ModelInfo("GL1C", True, (2900, 7000), False, 1),
     "20220001": ModelInfo("GL1", False, (2900, 7000), False, 1),
     # CB Series - Infinity protocol
-    "20220051": ModelInfo("CB100C", True, (2700, 6500), False, 1),
+    "20220051": ModelInfo(
+        "CB100C", True, (2700, 6500), False, 1, probe_channel_after_infinity=False
+    ),
     "20220055": ModelInfo("CB300B", False, (2700, 6500), False, 1),
     # RGB512/RGB800 - Infinity-hybrid (type 2)
     "RGB512": ModelInfo("RGB512", True, (2500, 10000), False, 2),
@@ -94,6 +98,9 @@ def normalize_model_info(
         cct_only=model_info.get("cct_only", UNKNOWN_MODEL.cct_only),
         light_type=model_info.get("light_type", UNKNOWN_MODEL.light_type),
         short_fx=model_info.get("short_fx", False),
+        probe_channel_after_infinity=model_info.get(
+            "probe_channel_after_infinity", True
+        ),
     )
 
 

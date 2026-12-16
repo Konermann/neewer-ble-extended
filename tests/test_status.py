@@ -28,18 +28,22 @@ CCT = frame(0x87, 47, 42, 51)
 
 class StatusTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.d, self.client = lamp("NW-20220051&FFFFFFFF")
-        self.addAsyncCleanup(self.d.close)
+        self.enterContext(patch.object(device, "CONNECT_STATE_SYNC_TIMEOUT", 0.02))
         self.replies = {}
-        write = self.client.write_gatt_char
+        self.d, self.client = self._lamp("NW-20220051&FFFFFFFF")
+
+    def _lamp(self, name):
+        light, client = lamp(name)
+        self.addAsyncCleanup(light.close)
+        write = client.write_gatt_char
 
         async def respond(uuid, data, response):
             await write(uuid, data, response)
             for reply in self.replies.get(data[1], []):
-                self.client.receive(0, bytearray(reply))
+                client.receive(0, bytearray(reply))
 
-        self.client.write_gatt_char = respond
-        self.enterContext(patch.object(device, "CONNECT_STATE_SYNC_TIMEOUT", 0.02))
+        client.write_gatt_char = respond
+        return light, client
 
     def opcodes(self):
         return [f[1] for f in self.client.frames]
@@ -115,7 +119,51 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await self.d.async_get_power_status(0.02))
             self.assertEqual(self.opcodes(), [0x85])
 
+    async def test_cb100c_connect_finishes_on_verified_infinity_power(self):
+        self.d.restore_settings({"brightness": 63, "color_temp": 4100})
+        for reply, power in ((ON, True), (OFF, False)):
+            self.replies[0x8E] = [reply]
+            self.assertTrue(await self.d.async_sync_state_after_connect())
+            self.assertIs(self.d.is_on, power)
+            self.assertEqual(self.d.brightness, 63)
+            self.assertTrue(self.d.last_poll_success)
+            self.assertFalse(self.client.subscribed)
+        self.assertEqual(self.opcodes(), [0x8E, 0x8E])
+        self.assertEqual(self.d.adaptive_performance["suspended_auto_reads"], [])
+
+    async def test_cb100c_refresh_learns_channel_state_for_reconnects(self):
+        self.replies = {0x8E: [ON], 0x84: [CCT]}
+        self.assertTrue(await self.d.refresh_state())
+        self.assertEqual(self.d.brightness, 47)
+        self.replies[0x84] = [frame(0x87, 67, 45, 50)]
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertEqual(self.d.brightness, 67)
+        self.assertEqual(self.opcodes(), [0x8E, 0x84, 0x8E, 0x84])
+
+    async def test_cb100c_fallback_still_checks_for_channel_state(self):
+        self.replies = {0x85: [DIRECT], 0x84: [CCT]}
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertEqual(self.opcodes(), [0x8E, 0x85, 0x84])
+        self.assertEqual(self.d.brightness, 47)
+
+    async def test_cb100c_previous_infinity_success_does_not_hide_failed_read(self):
+        self.replies[0x8E] = [ON]
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.replies = {0x84: [CCT]}
+        self.assertTrue(await self.d.async_sync_state_after_connect())
+        self.assertEqual(self.opcodes(), [0x8E, 0x8E, 0x85, 0x84])
+        self.assertEqual(self.d.brightness, 47)
+
+    async def test_other_infinity_models_still_probe_channel(self):
+        other, client = self._lamp("NW-20220035")
+        self.replies = {0x8E: [ON], 0x84: [CCT]}
+        self.assertTrue(await other.async_sync_state_after_connect())
+        self.assertEqual([frame[1] for frame in client.frames], [0x8E, 0x84])
+        self.assertEqual(other.brightness, 47)
+
     async def test_unanswered_reads_suspend_independently_and_recover(self):
+        # Soft off requires a brightness check even after a valid power reply.
+        self.d.set_defaults(100, 4100, soft_off=True)
         self.replies[0x8E] = [ON]
         for _ in range(3):
             self.assertTrue(await self.d.async_sync_state_after_connect())
