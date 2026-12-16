@@ -26,7 +26,7 @@ In our [CB100C benchmark](docs/benchmark.md#earlier-connection-and-power-tests),
 
 Requires Home Assistant **2026.12.2+** and local Bluetooth or an ESPHome Bluetooth proxy. No HACS required.
 
-1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration) and install **0.5.0**.
+1. [Open Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration) and install **0.5.1**.
 2. Restart Home Assistant and add the light under **Settings → Devices & services**. Choose **Move** if offered to keep your entity IDs.
 
 ## CB100C hardware test

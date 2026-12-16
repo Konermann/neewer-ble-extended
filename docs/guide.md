@@ -25,7 +25,7 @@ Unknown Neewer BLE lights may still work with model/capability overrides.
 ### Marketplace
 
 1. [Open Neewer BLE Lights Extended in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Konermann&repository=neewer-ble-extended&category=integration). You can also use **Settings → Marketplace → Add from link** with `Konermann/neewer-ble-extended`. Choose **Integration** if prompted.
-2. Install **0.5.0** and restart Home Assistant.
+2. Install **0.5.1** and restart Home Assistant.
 3. Confirm discovery in **Settings → Devices & services**. Updates appear in **Settings → Updates**.
 
 Already on 0.5.0b1? Update in place and restart. Turn off **Pre-release** in the Marketplace repository menu to receive only stable releases.

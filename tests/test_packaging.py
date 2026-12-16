@@ -21,6 +21,16 @@ def placeholders(data):
 
 
 class PackageTest(unittest.TestCase):
+    def test_marketplace_brand_files(self):
+        # The catalog rejects BRAND_IMAGES warnings even when Hassfest passes.
+        brand = COMPONENT / "brand"
+        self.assertTrue((brand / "icon.png").is_file())
+        self.assertTrue((brand / "logo.png").is_file())
+        for image in brand.iterdir():
+            with self.subTest(image=image.name):
+                self.assertTrue(image.is_file())
+                self.assertRegex(image.name, r"^(?:dark_)?(?:icon|logo)(?:@2x)?\.png$")
+
     def test_language_coverage(self):
         source = read_json(COMPONENT / "strings.json")
         self.assertEqual(source, read_json(COMPONENT / "translations/en.json"))
@@ -52,7 +62,6 @@ class PackageTest(unittest.TestCase):
                 if key in data:
                     self.assertEqual(validate(data[key]), data[key])
         self.assertTrue((COMPONENT / "__init__.py").is_file())
-        self.assertTrue((COMPONENT / "brand/icon.png").is_file())
         self.assertEqual(_validated_domain(manifest["domain"]), COMPONENT.name)
         self.assertEqual(valid_ref(manifest["version"]), manifest["version"])
         _check_loadable_manifest(COMPONENT, COMPONENT.name)
